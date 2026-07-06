@@ -188,13 +188,11 @@ void init_timer1(void) {
 // Signal Processing Functions - Native Implementation
 // =============================
 uint16_t calculate_idle_dac_value(void) {
-    // Idle state: 0V output (power saving)
-    return 0;
+    return calculate_carrier_dac_value();
 }
 
 uint16_t calculate_carrier_dac_value(void) {
-    // Carrier state: 1.65V bias for ADL5375 with LMV358 filter
-    float bias_voltage = ADL5375_BIAS_MV / 1000.0f;  // Convert mV to V
+    float bias_voltage = ADL5375_BIAS_MV / 1000.0f;
     return (uint16_t)((bias_voltage * DAC_RESOLUTION) / VOLTAGE_REF_3V3);
 }
 
@@ -298,7 +296,7 @@ void __attribute__((interrupt, auto_psv)) _T1Interrupt(void) {
                 break;
         }
 
-        // Update DAC output via MCP4922 (I channel)
+        // Update DAC output via MCP4922 (Q channel)
         mcp4922_write_dac_a(dac_value & 0x0FFF);
     }
 
@@ -354,14 +352,13 @@ void start_transmission(volatile const uint8_t* data) {
     // Start RF chain
     DEBUG_LOG_FLUSH("Starting transmission sequence\r\n");
     rf_start_transmission();
-    __delay_ms(5);  // Brief RF stabilization
-    LED_TX_PIN = 1;  // Turn off TX LED
+    __delay_ms(5);
+    LED_TX_PIN = 1;
 
-    // Begin transmission state machine - prepare signal BEFORE RF activation
-    tx_phase = CARRIER_TX;             // Signal DAC → 500mV first
-    __delay_us(2);                    // Let DAC stabilize at 500mV
+    tx_phase = CARRIER_TX;
+    __delay_us(2);
 
-    rf_control_amplifier_chain(1);     // THEN activate RF chain with stable signal
+    rf_control_amplifier_chain(1);
     DEBUG_LOG_FLUSH("RF carrier ON - ready for modulation [");
     debug_print_uint32(millis_counter);
     DEBUG_LOG_FLUSH("ms]\r\n");

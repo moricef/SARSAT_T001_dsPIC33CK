@@ -41,7 +41,10 @@ static uint32_t freq_parse_khz(const char *s) {
     return int_part * 1000UL + frac_part;
 }
 
+static uint32_t current_freq_khz = 431975UL;
+
 static void lcd_freq_display(uint32_t freq_khz) {
+    current_freq_khz = freq_khz;
     uint16_t mhz = (uint16_t)(freq_khz / 1000UL);
     uint16_t khz = (uint16_t)(freq_khz % 1000UL);
     lcd_set_cursor(1, 0);
@@ -217,7 +220,7 @@ int main(void) {
         static uint8_t  lcd_rotate = 0;
         static uint32_t last_lcd_rotate = 0;
         static uint8_t  lcd_prev_rotate = 0xFF;
-        if ((current_time - last_lcd_update) >= 500 && tx_phase == IDLE_STATE) {
+        if ((current_time - last_lcd_update) >= 500 && tx_phase == IDLE_STATE && !freq_entry_mode) {
             last_lcd_update = current_time;
 
             if ((current_time - last_lcd_rotate) >= 5000) {
@@ -228,8 +231,7 @@ int main(void) {
             // Restore lines 0-1 after leaving full help screen
             if (lcd_rotate != 2 && lcd_prev_rotate == 2) {
                 lcd_mode_display();
-                lcd_set_cursor(1, 0);
-                lcd_print_str("Freq:431.975 MHz   ");
+                lcd_freq_display(current_freq_khz);
             }
             lcd_prev_rotate = lcd_rotate;
 
