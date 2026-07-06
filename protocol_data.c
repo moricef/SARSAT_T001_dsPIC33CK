@@ -4,6 +4,7 @@
 #include "system_debug.h"
 #include "protocol_data.h"
 #include "rf_interface.h"
+#include "gps_nmea.h"
 
 // Declarations for RF control functions
 extern void rf_start_transmission(void);
@@ -454,7 +455,7 @@ void build_compliant_frame(void) {
 
     // Country and protocol codes
     set_bit_field(frame, FRAME_COUNTRY_START, FRAME_COUNTRY_LENGTH, COUNTRY_CODE_FRANCE);
-    set_bit_field(frame, FRAME_PROTOCOL_START, FRAME_PROTOCOL_LENGTH, PROTOCOL_USER_TEST);
+    set_bit_field(frame, FRAME_PROTOCOL_START, FRAME_PROTOCOL_LENGTH, PROTOCOL_ELT_DT);
 
     // Beacon ID (example - replace with actual ID)
     set_bit_field(frame, FRAME_BEACON_ID_START, FRAME_BEACON_ID_LENGTH, 0x123456UL);
@@ -523,8 +524,9 @@ void build_compliant_frame(void) {
 }
 
 void build_test_frame(void) {
-    // Set test coordinates
-    set_gps_position(TEST_LATITUDE, TEST_LONGITUDE, TEST_ALTITUDE);
+    if (!gps_has_fix()) {
+        set_gps_position(TEST_LATITUDE, TEST_LONGITUDE, TEST_ALTITUDE);
+    }
     beacon_mode = BEACON_MODE_TEST;
     
     // Build compliant frame
@@ -618,19 +620,17 @@ void transmit_beacon_frame(void) {
 // Comprehensive CS-T001 Test Vectors
 // =============================
 static const cs_test_vector_t cs_test_vectors[] = {
-    // =====================
-    // Corrected BCH1 vectors (T.001 Annexe C)
-    // =====================
-    {"Annex C.3.1", 0x011C662468AC5600ULL, 0x1F7D94, 0, 61},
-    {"Annex C.3.2", 0x008E331234562B00ULL, 0x0FBECA, 0, 61},
+    // BCH1 (T.001 BCH samples are in Annex B, not Annex C)
+    {"BCH1 vec 1",  0x011C662468AC5600ULL, 0x1F7D94, 0, 61},
+    {"BCH1 vec 2",  0x008E331234562B00ULL, 0x0FBECA, 0, 61},
     {"All zeros",   0x0000000000000000ULL, 0x00000, 0, 61},
-    
-    // =====================
-    // Corrected BCH2 vectors (T.001 Annexe C)
-    // =====================
-    {"Annex C.4.1", 0x036C0100ULL, 0, 0x023E, 26},
-    {"Annex C.4.2", 0x0FFFFFFCULL, 0, 0x1B71, 26},
+    {"T.001 B1",    0x0ADCD00800440401ULL, 0x059549, 0, 61},  // official Annex B1 sample
+
+    // BCH2
+    {"BCH2 vec 1",  0x036C0100ULL, 0, 0x023E, 26},
+    {"BCH2 vec 2",  0x0FFFFFFCULL, 0, 0x0B71, 26},  // was 0x1B71: impossible, degree-12 remainder fits in 12 bits
     {"BCH2 Zeros",  0x00000000ULL, 0, 0x0000, 26},
+    {"T.001 B2",    0x02570017ULL, 0, 0x0151, 26},  // official Annex B2 sample
 };
 
 void validate_cs_t001_comprehensive(void) {
