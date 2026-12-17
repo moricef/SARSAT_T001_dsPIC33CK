@@ -28,10 +28,10 @@ ADF4351 (431.975 MHz) → ADL5375 → PGA-103+ → PHA-13LN+ → RA07M4047M → 
 
 ## Protocol
 
-- **Standard**: SARSAT T.001 BPSK, User Test Protocol (0xC)
+- **Standard**: SARSAT T.001 BPSK, ELT(DT) Location Protocol (0x9)
 - **Sync**: 0x0D0 (Self-Test)
 - **Country**: 227 (France)
-- **Beacon ID**: placeholder AD0911 (awaiting SPOC/MCC attribution)
+- **Beacon ID**: 0x123456, placeholder (Hex ID `1C72091A2B3FDFF`). The LCD still shows `AD0911`, hard-coded in `main.c`
 - **BCH**: BCH1 22-bit (0x26D9E3), BCH2 12-bit (0x1539)
 - **Position fallback**: CNES Toulouse 43.5647°N, 1.4823°E
 

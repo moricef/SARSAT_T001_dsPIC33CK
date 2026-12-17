@@ -1,7 +1,14 @@
-# Diagnostic — Décodage intermittent : défaut matériel, pas firmware
+# Diagnostic — Décodage intermittent : porteuse résiduelle faible
+
+> **Mise à jour du 17 décembre 2026**
+>
+> - **R18 (J7→GND) = 1,2 kΩ, pas 580 Ω.** Les 580 Ω relevés en juin étaient une lecture à l'ohmmètre *en circuit* : les autres diviseurs, reliés par `/V_out`, s'ajoutent en parallèle. Le montage réel de juin était 2,2 kΩ // (470 Ω + RV à 2 kΩ) ≈ 1,16 kΩ. Une vraie résistance de 580 Ω ferait tomber J7 vers 400 mV.
+> - Mesuré avec une seule 1,2 kΩ : J6 = 559,8 mV, J7 = 504,7 mV.
+> - **Les échecs de décodage venaient du décodeur.** Les salves enregistrées sont justes au bit près (57/57). La porteuse de la maquette est faible (environ -16 à -19 dB par rapport aux données), ce qui faussait l'estimation de fréquence de `dec406_scan`. Même montage, en direct : 5/34 avec le décodeur d'origine, 35/35 une fois corrigé.
+> - Porteuse résiduelle mesurée pendant les données : déviation ±79° au lieu de ±63°. Le diagnostic matériel ci-dessous reste valable pour la conformité T.001.
 
 **Date :** juin 2026
-**Conclusion :** le décodage intermittent de la balise (~46–69 %, synchro toujours parfaite, données qui échouent, signature CRC1=OK / CRC2=FAIL) est un **défaut de conception du montage `DSP-Pic_interface`**, pas le firmware.
+**Conclusion de juin (révisée, voir ci-dessus) :** le décodage intermittent de la balise (~46–69 %, synchro toujours parfaite, données qui échouent, signature CRC1=OK / CRC2=FAIL) était attribué à un **défaut de conception du montage `DSP-Pic_interface`**, pas au firmware.
 
 ## Chaîne de signal
 
@@ -62,13 +69,13 @@ Les 4 identiques → 550 mV partout → **I_diff = J6 − J7 = 0**.
 
 Désymétriser **uniquement le diviseur de la paire I** : baisser J7 (référence I, sans signal) sous J6, en réduisant sa patte vers GND **R18**. Voie Q intacte, RV2 intact.
 
-**Point de fonctionnement validé (29 juin 2026) : R18 (J7→GND) ≈ 580 Ω, J7 = 498 mV** (au lieu de 2,2 kΩ / 550 mV symétrique).
+**Point de fonctionnement : R18 (J7→GND) = 1,2 kΩ, J7 ≈ 500 mV** (au lieu de 2,2 kΩ / 550 mV symétrique). À l'ohmmètre, en circuit et hors tension, la lecture attendue est d'environ 590 Ω (calcul).
 
-⚠️ **R18 se mesure uniquement HORS tension** : en circuit alimenté, J7 est piloté par `/V_out` + op-amps, l'ohmmètre lit n'importe quoi (relevés « 0 Ω » / valeurs incohérentes pendant le tuning). Seule la mesure hors tension est valide.
+⚠️ **R18 se mesure uniquement HORS tension** : en circuit alimenté, J7 est piloté par `/V_out` + op-amps, l'ohmmètre lit n'importe quoi (relevés « 0 Ω » / valeurs incohérentes pendant le tuning). Hors tension, la lecture est stable mais inclut les autres diviseurs en parallèle : elle ne donne pas la valeur de R18. Le bon critère de réglage est J7 ≈ 500 mV sous tension.
 
 Cible théorique : offset I_diff ≈ `0,509 × Q_crête` (Q_crête ≈ 280 mV → ~140 mV). Réglé empiriquement au meilleur décodage. *(Erreur antérieure corrigée : offset visé ~140 mV, pas « 50 mV ».)*
 
-**Réalisation, une seule intervention au fer :** remplacer R18 (2,2 k → ~580 Ω fixe), ou taquer une résistance en parallèle des 2,2 k. Voie Q et RV2 intacts. Le réglage fin entre ~550 et 585 Ω est **dans le bruit** (voir confounding ci-dessous) — inutile de chercher « le bon ohm ».
+**Réalisation, une seule intervention au fer :** remplacer R18 (2,2 kΩ) par une résistance fixe de **1,2 kΩ**. Voie Q et RV2 intacts.
 
 **Alternative lourde** : passer la voie I en DC-couplé et la piloter depuis DAC B (rendrait le réglage faisable en code).
 
@@ -79,7 +86,7 @@ Fix matériel confirmé au décodage (Airspy, décodeur **redémarré à neuf**,
 | Réglage | Décodage |
 |---|---|
 | avant fix (I_diff = 0) | 69 % |
-| **R18 ≈ 580 Ω / J7 = 498 mV** | **92 %** (123/134 bursts, run propre `test_20260629_581Ohms.log` 15:55→16:06) |
+| **R18 réelle ≈ 1,16 kΩ (580 Ω lus en circuit) / J7 = 498 mV** | **92 %** (123/134 bursts, run propre `test_20260629_581Ohms.log` 15:55→16:06) |
 
 Le passage I_diff = 0 → offset est un **gros effet réel** (69 → ~92 %). Solidement validé.
 
