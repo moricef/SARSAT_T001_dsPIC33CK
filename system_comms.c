@@ -241,9 +241,6 @@ void __attribute__((interrupt, auto_psv)) _T1Interrupt(void) {
                 dac_value = calculate_carrier_dac_value();
                 envelope_gain = 1.0f;  // Full power during carrier
                 if (++sample_count >= CARRIER_SAMPLES) {
-                    DEBUG_LOG_FLUSH("Carrier phase complete [");
-                    debug_print_uint32(millis_counter);
-                    DEBUG_LOG_FLUSH("ms]\r\n");
                     tx_phase = DATA_TX;
                     sample_count = 0;
                     bit_index = 0;
@@ -263,9 +260,7 @@ void __attribute__((interrupt, auto_psv)) _T1Interrupt(void) {
                     }
                 } else {
                     // All data transmitted - begin shutdown
-                    DEBUG_LOG_FLUSH("Data transmission complete [");
-                    debug_print_uint32(millis_counter);
-                    DEBUG_LOG_FLUSH("ms]\r\n");
+                    // No UART output here: it blocks the ISR while RF is on
                     tx_phase = RF_SHUTDOWN;
                     sample_count = 0;
                 }
@@ -355,10 +350,9 @@ void start_transmission(volatile const uint8_t* data) {
     __delay_ms(5);
     LED_TX_PIN = 1;
 
-    tx_phase = CARRIER_TX;
-    __delay_us(2);
-
+    // Start the 160 ms carrier count only once RF is actually on
     rf_control_amplifier_chain(1);
+    tx_phase = CARRIER_TX;
     DEBUG_LOG_FLUSH("RF carrier ON - ready for modulation [");
     debug_print_uint32(millis_counter);
     DEBUG_LOG_FLUSH("ms]\r\n");

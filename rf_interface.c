@@ -332,7 +332,7 @@ void rf_control_amplifier_chain(uint8_t state) {
         }
                 
         // 1. Enable ADF4351 LO output
-        rf_adf4351_enable_output(1);
+        ADF4351_RF_EN_PIN = 1;     // Direct: the helper logs on the UART
         __delay_us(5);             // Wait for LO frequency stability
         
         
@@ -340,11 +340,7 @@ void rf_control_amplifier_chain(uint8_t state) {
         AMP_ENABLE_PIN = 1;
         __delay_us(500);            // PA enable settling time
         rf_amp_enabled = 1;
-        
-        // Debug confirmation
-        DEBUG_LOG_FLUSH("RF Chain ENABLED (");
-        DEBUG_LOG_FLUSH((rf_current_power_mode == RF_POWER_HIGH) ? "HIGH" : "LOW");
-        DEBUG_LOG_FLUSH(" power, 431.975 MHz)\r\n");
+        // No UART output here: RF is on and the carrier count has not started
         
     } else {
         // RF chain power-down sequence (reverse order for safety)
@@ -376,9 +372,7 @@ void rf_start_transmission(void) {
 }
 
 void rf_stop_transmission(void) {
-    DEBUG_LOG_FLUSH("Stopping transmission sequence...\r\n");
-    
-    // Disable complete RF chain
+    // Disable complete RF chain first, then log
     rf_control_amplifier_chain(0);
     
     DEBUG_LOG_FLUSH("RF carrier OFF\r\n");
